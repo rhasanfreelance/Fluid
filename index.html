@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluid — Sign in</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+:root{
+  --ink:#0a0b14;
+  --ink-2:#12132250;
+  --violet:#7c5cff;
+  --cyan:#35e7d2;
+  --pink:#ff5ca8;
+  --amber:#ffb25c;
+  --text:#f4f2ff;
+  --text-dim:#9a97b8;
+  --glass: rgba(255,255,255,.045);
+  --glass-border: rgba(255,255,255,.09);
+  --grad: linear-gradient(135deg, var(--violet), var(--cyan));
+  --ease-liquid: cubic-bezier(.65,-0.28,.28,1.28);
+  --ease-out: cubic-bezier(.16,1,.3,1);
+}
+
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:var(--ink);
+  font-family:'Inter',sans-serif;
+  color:var(--text);
+  overflow:hidden;
+  perspective:1400px;
+}
+
+/* ---------- ambient fluid background ---------- */
+.scene{position:fixed;inset:0;overflow:hidden;z-index:0;}
+.blob{
+  position:absolute;
+  border-radius:50%;
+  filter:blur(70px);
+  mix-blend-mode:screen;
+  opacity:.55;
+  will-change:transform;
+}
+.blob.b1{width:46vw;height:46vw;left:-10vw;top:-14vw;background:radial-gradient(circle at 30% 30%,var(--violet),transparent 70%);animation:drift1 22s ease-in-out infinite alternate;}
+.blob.b2{width:40vw;height:40vw;right:-12vw;top:-6vw;background:radial-gradient(circle at 60% 40%,var(--cyan),transparent 70%);animation:drift2 26s ease-in-out infinite alternate;}
+.blob.b3{width:38vw;height:38vw;left:8vw;bottom:-16vw;background:radial-gradient(circle at 50% 50%,var(--pink),transparent 70%);animation:drift3 30s ease-in-out infinite alternate;}
+.blob.b4{width:26vw;height:26vw;right:10vw;bottom:-10vw;background:radial-gradient(circle at 50% 50%,var(--amber),transparent 70%);opacity:.3;animation:drift4 19s ease-in-out infinite alternate;}
+
+@keyframes drift1{0%{transform:translate(0,0) scale(1);}100%{transform:translate(6vw,8vw) scale(1.15);}}
+@keyframes drift2{0%{transform:translate(0,0) scale(1);}100%{transform:translate(-8vw,10vw) scale(0.9);}}
+@keyframes drift3{0%{transform:translate(0,0) scale(1);}100%{transform:translate(5vw,-6vw) scale(1.1);}}
+@keyframes drift4{0%{transform:translate(0,0) scale(1);}100%{transform:translate(-4vw,-8vw) scale(1.2);}}
+
+.grain{position:fixed;inset:0;z-index:1;opacity:.035;pointer-events:none;mix-blend-mode:overlay;}
+
+/* rising bubbles */
+.bubbles{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;}
+.bubble{position:absolute;bottom:-10vh;border-radius:50%;background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgba(255,255,255,.03) 70%);animation:rise linear infinite;}
+@keyframes rise{
+  0%{transform:translateY(0) translateX(0) scale(.6);opacity:0;}
+  10%{opacity:.5;}
+  90%{opacity:.35;}
+  100%{transform:translateY(-115vh) translateX(var(--drift,20px)) scale(1);opacity:0;}
+}
+
+/* ---------- card ---------- */
+.card-wrap{
+  position:relative;
+  z-index:2;
+  width:min(420px,92vw);
+  transform-style:preserve-3d;
+  transition:transform .25s var(--ease-out);
+}
+
+.card{
+  position:relative;
+  padding:38px 34px 30px;
+  border-radius:28px;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(26px) saturate(140%);
+  -webkit-backdrop-filter:blur(26px) saturate(140%);
+  box-shadow:
+    0 30px 80px -20px rgba(0,0,0,.6),
+    inset 0 1px 0 rgba(255,255,255,.06);
+  overflow:hidden;
+}
+
+/* shine sweep */
+.card::after{
+  content:'';
+  position:absolute;
+  top:-50%; left:-60%;
+  width:40%; height:200%;
+  background:linear-gradient(75deg, transparent, rgba(255,255,255,.09), transparent);
+  transform:rotate(8deg) translateX(-120%);
+  animation:sweep 7s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes sweep{
+  0%,60%{transform:rotate(8deg) translateX(-120%);}
+  85%,100%{transform:rotate(8deg) translateX(320%);}
+}
+
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:26px;}
+.brand-mark{
+  width:34px;height:34px;border-radius:11px;
+  background:var(--grad);
+  position:relative;
+  animation:pulseMark 4.5s ease-in-out infinite;
+}
+.brand-mark::before{
+  content:'';
+  position:absolute;inset:5px;
+  border-radius:8px;
+  background:var(--ink);
+  clip-path:polygon(30% 0,100% 0,45% 100%,0 100%);
+}
+@keyframes pulseMark{0%,100%{filter:hue-rotate(0deg) brightness(1);}50%{filter:hue-rotate(30deg) brightness(1.15);}}
+.brand-name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;letter-spacing:.2px;}
+
+/* ---------- liquid tab switcher ---------- */
+.switcher{
+  position:relative;
+  display:flex;
+  height:46px;
+  border-radius:999px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.07);
+  margin-bottom:30px;
+  overflow:hidden;
+}
+.goo-wrap{
+  position:absolute;
+  inset:3px;
+  filter:url(#goo);
+  z-index:0;
+}
+.blob-tab{
+  position:absolute;
+  top:0; bottom:0;
+  width:50%;
+  border-radius:999px;
+  background:var(--grad);
+}
+.blob-main{ left:0; transition:transform .6s var(--ease-liquid); transform:translateX(0%); }
+.blob-trail{ left:0; opacity:0; transform:translateX(0%); transition:transform .6s var(--ease-liquid), opacity .35s ease .18s, width .45s ease .12s; }
+
+.tab{
+  position:relative;
+  z-index:1;
+  flex:1;
+  border:none;
+  background:transparent;
+  color:var(--text-dim);
+  font-family:'Space Grotesk',sans-serif;
+  font-weight:600;
+  font-size:14.5px;
+  cursor:pointer;
+  transition:color .35s ease;
+  letter-spacing:.2px;
+}
+.tab.active{color:#0a0b14;}
+
+/* ---------- form ---------- */
+.forms{position:relative;transition:height .5s var(--ease-out);}
+.form{
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+  position:absolute;
+  inset:0;
+  transition:opacity .38s ease, transform .45s var(--ease-out);
+}
+.form.enter{position:relative;opacity:1;transform:translateY(0) scale(1);}
+.form.leave{opacity:0;transform:translateY(-8px) scale(.985);pointer-events:none;}
+.form.hidden-init{opacity:0;transform:translateY(8px);pointer-events:none;}
+
+.field{position:relative;}
+.field .icon{
+  position:absolute; left:2px; top:14px;
+  width:18px;height:18px;
+  color:var(--text-dim);
+  transition:color .3s ease, transform .3s ease;
+  pointer-events:none;
+}
+.field input{
+  width:100%;
+  background:transparent;
+  border:none;
+  border-bottom:1px solid rgba(255,255,255,.14);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:15px;
+  padding:12px 30px 10px 28px;
+  outline:none;
+}
+.field input::placeholder{color:transparent;}
+.field label{
+  position:absolute;
+  left:28px; top:13px;
+  font-size:15px;
+  color:var(--text-dim);
+  pointer-events:none;
+  transition:transform .28s var(--ease-out), color .28s ease, font-size .28s ease;
+  transform-origin:left top;
+}
+.field input:focus + label,
+.field input:not(:placeholder-shown) + label{
+  transform:translateY(-19px) scale(.78);
+  color:var(--cyan);
+}
+.field input:focus ~ .icon{color:var(--cyan); transform:translateY(-1px);}
+.underline{
+  position:absolute; left:0; bottom:0; height:2px; width:0;
+  background:var(--grad);
+  transition:width .45s var(--ease-out);
+}
+.field input:focus ~ .underline{width:100%;}
+
+.eye-btn{
+  position:absolute; right:0; top:11px;
+  width:20px;height:20px;
+  background:none; border:none; cursor:pointer;
+  color:var(--text-dim);
+  padding:0;
+  transition:color .25s ease, transform .25s ease;
+}
+.eye-btn:hover{color:var(--text);}
+.eye-btn svg{width:20px;height:20px;}
+.eye-btn .off{display:none;}
+.eye-btn.showing .on{display:none;}
+.eye-btn.showing .off{display:block;}
+
+/* strength meter */
+.strength{display:flex;gap:5px;margin-top:-8px;height:4px;}
+.strength span{flex:1;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;position:relative;}
+.strength span i{
+  position:absolute;inset:0;
+  background:var(--grad);
+  transform:scaleX(0);
+  transform-origin:left;
+  transition:transform .45s var(--ease-out), background .3s ease;
+  display:block;
+}
+
+/* row: remember + forgot */
+.row-between{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--text-dim);margin-top:-4px;}
+.remember{display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;}
+.liquid-check{
+  width:18px;height:18px;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.28);
+  position:relative;overflow:hidden;
+  transition:border-color .3s ease;
+  flex:none;
+}
+.liquid-check .fill{
+  position:absolute;inset:0;
+  background:var(--grad);
+  transform:scaleY(0);
+  transform-origin:bottom;
+  transition:transform .5s var(--ease-liquid);
+}
+input.hidden-checkbox{display:none;}
+input.hidden-checkbox:checked ~ .liquid-check{border-color:transparent;}
+input.hidden-checkbox:checked ~ .liquid-check .fill{transform:scaleY(1);}
+a.link{color:var(--text-dim);text-decoration:none;border-bottom:1px dotted rgba(255,255,255,.25);transition:color .25s ease;}
+a.link:hover{color:var(--cyan);}
+
+/* submit button */
+.submit{
+  position:relative;
+  margin-top:6px;
+  height:52px;
+  width:100%;
+  border:none;
+  border-radius:16px;
+  background:var(--grad);
+  background-size:180% 180%;
+  color:#0a0b14;
+  font-family:'Space Grotesk',sans-serif;
+  font-weight:700;
+  font-size:15.5px;
+  letter-spacing:.2px;
+  cursor:pointer;
+  overflow:hidden;
+  transition:width .45s var(--ease-liquid), border-radius .45s var(--ease-liquid),
+             background-position .6s ease, transform .15s ease, box-shadow .3s ease;
+  box-shadow:0 12px 30px -10px rgba(124,92,255,.55);
+  animation:gradShift 6s ease infinite;
+}
+@keyframes gradShift{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+.submit:hover{box-shadow:0 16px 38px -8px rgba(124,92,255,.7);}
+.submit:active{transform:scale(.98);}
+.submit .label{position:relative;z-index:1;transition:opacity .2s ease;}
+.submit .ring{
+  position:absolute; inset:0; margin:auto;
+  width:22px;height:22px;
+  border-radius:50%;
+  opacity:0;
+  background:conic-gradient(from 0deg, #0a0b14 0%, transparent 70%);
+  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  animation:spin .7s linear infinite;
+  transition:opacity .2s ease;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.submit .check{
+  position:absolute; inset:0; margin:auto;
+  width:24px;height:24px;
+  opacity:0;
+  transition:opacity .2s ease;
+}
+.submit .check path{
+  fill:none; stroke:#0a0b14; stroke-width:3;
+  stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:24; stroke-dashoffset:24;
+}
+.submit.loading{width:52px;border-radius:50%;}
+.submit.loading .label{opacity:0;}
+.submit.loading .ring{opacity:1;}
+.submit.success{width:52px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),#7CFFB2);}
+.submit.success .ring{opacity:0;}
+.submit.success .check{opacity:1;}
+.submit.success .check path{animation:draw .45s ease forwards .05s;}
+@keyframes draw{to{stroke-dashoffset:0;}}
+
+.splash{position:absolute;inset:0;pointer-events:none;}
+.splash i{
+  position:absolute; left:50%; top:50%;
+  width:8px;height:8px;border-radius:50%;
+  background:var(--cyan);
+  transform:translate(-50%,-50%);
+  opacity:0;
+}
+.splash.go i{animation:pop .6s var(--ease-out) forwards;}
+@keyframes pop{
+  0%{opacity:1; transform:translate(-50%,-50%) scale(0);}
+  100%{opacity:0; transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1);}
+}
+
+.foot-switch{text-align:center;font-size:13.5px;color:var(--text-dim);margin-top:4px;}
+.foot-switch button{
+  background:none;border:none;cursor:pointer;
+  color:var(--text); font-weight:600; font-family:'Inter',sans-serif;
+  border-bottom:1px solid var(--cyan);
+  padding:0 0 1px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  .blob, .bubble, .card::after, .brand-mark, .submit{animation:none !important;}
+  .card-wrap{transition:none;}
+}
+
+/* svg defs hidden */
+.defs{position:absolute;width:0;height:0;overflow:hidden;}
+</style>
+</head>
+<body>
+
+<svg class="defs">
+  <filter id="goo">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur"/>
+    <feColorMatrix in="blur" mode="matrix"
+      values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -11" result="goo"/>
+    <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
+  </filter>
+</svg>
+
+<div class="scene">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+</div>
+<svg class="grain" xmlns="http://www.w3.org/2000/svg">
+  <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/></filter>
+  <rect width="100%" height="100%" filter="url(#noise)"/>
+</svg>
+<div class="bubbles" id="bubbles"></div>
+
+<div class="card-wrap" id="cardWrap">
+  <div class="card">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-name">Fluid</div>
+    </div>
+
+    <div class="switcher">
+      <div class="goo-wrap">
+        <div class="blob-tab blob-trail" id="blobTrail"></div>
+        <div class="blob-tab blob-main" id="blobMain"></div>
+      </div>
+      <button class="tab active" id="tabLogin" type="button">Log in</button>
+      <button class="tab" id="tabSignup" type="button">Sign up</button>
+    </div>
+
+    <div class="forms" id="formsWrap">
+      <!-- LOGIN -->
+      <form class="form enter" id="loginForm" novalidate>
+        <div class="field">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          <input type="email" id="li-email" placeholder=" " autocomplete="email" required>
+          <label for="li-email">Email</label>
+          <div class="underline"></div>
+        </div>
+        <div class="field">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="li-pass" placeholder=" " autocomplete="current-password" required>
+          <label for="li-pass">Password</label>
+          <div class="underline"></div>
+          <button type="button" class="eye-btn" data-target="li-pass">
+            <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 20c-7 0-11-8-11-8a19 19 0 0 1 4.22-5.5M9.9 4.24A9.6 9.6 0 0 1 12 4c7 0 11 8 11 8a19 19 0 0 1-2.06 3"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+        <div class="row-between">
+          <label class="remember">
+            <input type="checkbox" class="hidden-checkbox" id="li-remember">
+            <span class="liquid-check"><span class="fill"></span></span>
+            Remember me
+          </label>
+          <a href="#" class="link">Forgot password?</a>
+        </div>
+        <button type="submit" class="submit">
+          <span class="label">Log in</span>
+          <span class="ring"></span>
+          <svg class="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+          <span class="splash" id="splashLogin"></span>
+        </button>
+        <div class="foot-switch">New here? <button type="button" id="toSignup">Create an account</button></div>
+      </form>
+
+      <!-- SIGNUP -->
+      <form class="form hidden-init" id="signupForm" novalidate>
+        <div class="field">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input type="text" id="su-name" placeholder=" " autocomplete="name" required>
+          <label for="su-name">Full name</label>
+          <div class="underline"></div>
+        </div>
+        <div class="field">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          <input type="email" id="su-email" placeholder=" " autocomplete="email" required>
+          <label for="su-email">Email</label>
+          <div class="underline"></div>
+        </div>
+        <div class="field">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="su-pass" placeholder=" " autocomplete="new-password" required>
+          <label for="su-pass">Password</label>
+          <div class="underline"></div>
+          <button type="button" class="eye-btn" data-target="su-pass">
+            <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 20c-7 0-11-8-11-8a19 19 0 0 1 4.22-5.5M9.9 4.24A9.6 9.6 0 0 1 12 4c7 0 11 8 11 8a19 19 0 0 1-2.06 3"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+        <div class="strength" id="strength">
+          <span><i></i></span><span><i></i></span><span><i></i></span>
+        </div>
+        <button type="submit" class="submit">
+          <span class="label">Create account</span>
+          <span class="ring"></span>
+          <svg class="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+          <span class="splash" id="splashSignup"></span>
+        </button>
+        <div class="foot-switch">Already have an account? <button type="button" id="toLogin">Log in</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const tabLogin = document.getElementById('tabLogin');
+  const tabSignup = document.getElementById('tabSignup');
+  const blobMain = document.getElementById('blobMain');
+  const blobTrail = document.getElementById('blobTrail');
+  const loginForm = document.getElementById('loginForm');
+  const signupForm = document.getElementById('signupForm');
+  const formsWrap = document.getElementById('formsWrap');
+  const toSignup = document.getElementById('toSignup');
+  const toLogin = document.getElementById('toLogin');
+
+  let current = 'login';
+
+  function setHeight(el){
+    formsWrap.style.height = el.offsetHeight + 'px';
+  }
+  requestAnimationFrame(()=> setHeight(loginForm));
+  window.addEventListener('resize', ()=> setHeight(current==='login'?loginForm:signupForm));
+
+  function switchTo(target){
+    if(target === current) return;
+
+    // move goo blob
+    blobTrail.style.transform = blobMain.style.transform || 'translateX(0%)';
+    blobTrail.style.opacity = '1';
+    blobTrail.style.width = '50%';
+
+    if(target === 'signup'){
+      blobMain.style.transform = 'translateX(100%)';
+      tabSignup.classList.add('active');
+      tabLogin.classList.remove('active');
+    } else {
+      blobMain.style.transform = 'translateX(0%)';
+      tabLogin.classList.add('active');
+      tabSignup.classList.remove('active');
+    }
+    requestAnimationFrame(()=>{
+      blobTrail.style.transform = blobMain.style.transform;
+      blobTrail.style.width = '20%';
+      setTimeout(()=>{ blobTrail.style.opacity = '0'; }, 40);
+    });
+
+    const outgoing = target === 'signup' ? loginForm : signupForm;
+    const incoming = target === 'signup' ? signupForm : loginForm;
+
+    outgoing.classList.remove('enter');
+    outgoing.classList.add('leave');
+
+    incoming.classList.remove('hidden-init','leave');
+    // force reflow so transition triggers
+    void incoming.offsetWidth;
+    incoming.classList.add('enter');
+
+    setHeight(incoming);
+
+    setTimeout(()=>{
+      outgoing.classList.add('hidden-init');
+      outgoing.classList.remove('leave');
+    }, 460);
+
+    current = target;
+  }
+
+  tabLogin.addEventListener('click', ()=> switchTo('login'));
+  tabSignup.addEventListener('click', ()=> switchTo('signup'));
+  toSignup.addEventListener('click', ()=> switchTo('signup'));
+  toLogin.addEventListener('click', ()=> switchTo('login'));
+
+  // password visibility toggle
+  document.querySelectorAll('.eye-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const input = document.getElementById(btn.dataset.target);
+      const showing = btn.classList.toggle('showing');
+      input.type = showing ? 'text' : 'password';
+    });
+  });
+
+  // password strength
+  const suPass = document.getElementById('su-pass');
+  const strengthSegs = document.querySelectorAll('#strength i');
+  const colors = ['#ff5ca8','#ffb25c','#35e7d2'];
+  suPass.addEventListener('input', ()=>{
+    const v = suPass.value;
+    let score = 0;
+    if(v.length >= 6) score = 1;
+    if(v.length >= 6 && /[0-9]/.test(v) && /[a-zA-Z]/.test(v)) score = 2;
+    if(v.length >= 9 && /[0-9]/.test(v) && /[a-z]/.test(v) && /[A-Z]/.test(v)) score = 3;
+    strengthSegs.forEach((seg, i)=>{
+      seg.style.background = colors[i];
+      seg.style.transform = i < score ? 'scaleX(1)' : 'scaleX(0)';
+    });
+  });
+
+  // submit morph animation (demo, no backend)
+  function wireSubmit(form, splashId){
+    form.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const btn = form.querySelector('.submit');
+      if(btn.classList.contains('loading') || btn.classList.contains('success')) return;
+      btn.classList.add('loading');
+      setTimeout(()=>{
+        btn.classList.remove('loading');
+        btn.classList.add('success');
+        const splash = document.getElementById(splashId);
+        splash.innerHTML = '';
+        const n = 10;
+        for(let i=0;i<n;i++){
+          const d = document.createElement('i');
+          const angle = (Math.PI*2*i)/n;
+          const dist = 34 + Math.random()*14;
+          d.style.setProperty('--dx', Math.cos(angle)*dist + 'px');
+          d.style.setProperty('--dy', Math.sin(angle)*dist + 'px');
+          d.style.background = i % 2 ? 'var(--violet)' : 'var(--cyan)';
+          splash.appendChild(d);
+        }
+        splash.classList.add('go');
+        setTimeout(()=>{
+          btn.classList.remove('success');
+          splash.classList.remove('go');
+        }, 2200);
+      }, 1100);
+    });
+  }
+  wireSubmit(loginForm, 'splashLogin');
+  wireSubmit(signupForm, 'splashSignup');
+
+  // card tilt on mouse move
+  const wrap = document.getElementById('cardWrap');
+  document.addEventListener('mousemove', (e)=>{
+    const rx = (e.clientY / window.innerHeight - .5) * -6;
+    const ry = (e.clientX / window.innerWidth - .5) * 8;
+    wrap.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  });
+  document.addEventListener('mouseleave', ()=>{ wrap.style.transform = 'rotateX(0) rotateY(0)'; });
+
+  // rising bubbles
+  const bubbleLayer = document.getElementById('bubbles');
+  const bubbleCount = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 14;
+  for(let i=0;i<bubbleCount;i++){
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    const size = 6 + Math.random()*16;
+    b.style.width = size+'px';
+    b.style.height = size+'px';
+    b.style.left = Math.random()*100+'vw';
+    b.style.setProperty('--drift', (Math.random()*80-40)+'px');
+    b.style.animationDuration = (10 + Math.random()*14)+'s';
+    b.style.animationDelay = (Math.random()*14)+'s';
+    bubbleLayer.appendChild(b);
+  }
+})();
+</script>
+
+</body>
+</html>
